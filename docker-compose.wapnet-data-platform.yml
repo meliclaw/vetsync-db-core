@@ -1,0 +1,94 @@
+# VetSync 2.0 — OrbStack profile: wapnet-data-platform
+#
+# Usage:
+#   cd /Volumes/Backup/Projects/src/meliclaw-superinteligence-platform/meliclaw-data-core/data-core/wapnet/vetsync-db-core
+#   set -a && source .env && source env/wapnet-data-platform.env && set +a
+#   docker compose -f docker-compose.yml -f docker-compose.wapnet-data-platform.yml \
+#     --profile wapnet-data-platform up -d
+#
+# Docs: vetsync-os/docs/tech/VetSync_2_Supabase_Local_SDD.md
+
+name: vetsync-db-core
+
+services:
+  studio:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-studio
+    networks:
+      wapnet-data-platform:
+        aliases: [studio]
+
+  kong:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-kong
+    networks:
+      wapnet-data-platform:
+        aliases: [kong, api-gw]
+
+  auth:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-auth
+    networks: [wapnet-data-platform]
+
+  rest:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-rest
+    networks: [wapnet-data-platform]
+
+  realtime:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-realtime
+    networks: [wapnet-data-platform]
+
+  storage:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-storage
+    networks: [wapnet-data-platform]
+
+  imgproxy:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-imgproxy
+    networks: [wapnet-data-platform]
+
+  meta:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-meta
+    networks: [wapnet-data-platform]
+
+  functions:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-edge-runtime
+    networks: [wapnet-data-platform]
+    # Mirrors the real vetsync-vet function source directly — symlinks inside
+    # ./volumes/functions don't resolve in the container (bind mount only sees
+    # what's declared, not the host filesystem at large).
+    volumes:
+      - /Volumes/Backup/Projects/src/wapnet/vetsync-ecosystem/src/vetsync-vet/supabase/functions:/home/deno/functions:z
+      - ./volumes/functions/main:/home/deno/functions/main:z
+      - deno-cache:/root/.cache/deno
+    environment:
+      DSS_ENDPOINT_URL: ${DSS_ENDPOINT_URL}
+      DSS_MASTER_URL: ${DSS_MASTER_URL}
+      DSS_REGION: ${DSS_REGION}
+      DSS_PROVISIONER_ACCESS_KEY_ID: ${DSS_PROVISIONER_ACCESS_KEY_ID}
+      DSS_PROVISIONER_SECRET_ACCESS_KEY: ${DSS_PROVISIONER_SECRET_ACCESS_KEY}
+      # LiveKit Cloud (teleconsulta) — telemed-issue-token e telemed-redeem-invite.
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      LIVEKIT_WS_URL: ${LIVEKIT_WS_URL}
+
+  db:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-db
+    image: supabase/postgres:17.6.1.136
+    networks: [wapnet-data-platform]
+
+  supavisor:
+    profiles: [wapnet-data-platform]
+    container_name: vetsync-supabase-pooler
+    networks: [wapnet-data-platform]
+
+networks:
+  wapnet-data-platform:
+    name: wapnet-data-platform
+    driver: bridge

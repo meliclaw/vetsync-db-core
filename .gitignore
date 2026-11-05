@@ -87,6 +87,8 @@ next-env.d.ts
 .env
 # excempt the apps/www .env
 !apps/www/.env
+# secrets locais do compose VetSync 2.0 (DSS, LiveKit) — nunca commitados
+env/*.env
 .env.tmp
 .env.test
 .env.local
