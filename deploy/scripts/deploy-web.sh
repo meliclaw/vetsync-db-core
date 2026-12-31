@@ -85,6 +85,8 @@ cat > "$SNIPPET" <<EOF
 		health_interval 5s
 		health_timeout 2s
 		lb_policy first
+		# Wait out a short health-check blip instead of answering 503.
+		lb_try_duration 5s
 		fail_duration 10s
 	}
 }
