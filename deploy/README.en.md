@@ -138,7 +138,7 @@ one volume:
 ### Phase 1 — Prepare the repositories · ✅ executed 2026-08-09
 
 ```bash
-cd /Volumes/Backup/Projects/src/heyzify/data-platform/data-core/wapnet/vetsync-db-core
+cd /Volumes/Backup/Projects/src/meliclaw-superinteligence-platform/meliclaw-data-core/data-core/wapnet/vetsync-db-core
 chmod +x deploy/scripts/*.sh
 ```
 
@@ -289,7 +289,10 @@ Stack release — the `deploy/` tree is self-contained, so this is one rsync:
 
 ```bash
 SHA=$(git rev-parse --short HEAD)
-rsync -a --delete deploy/ deploy@vetsync-vet-br-prd:/opt/vetsync/releases/$SHA/
+rsync -a --delete \
+  --exclude '.terraform/' --exclude 'terraform/backend.hcl' --exclude 'terraform/prd.tfvars' \
+  --exclude '.DS_Store' --exclude '*.bak*' --exclude '*.pre-*' \
+  deploy/ deploy@vetsync-vet-br-prd:/opt/vetsync/releases/$SHA/
 ssh deploy@vetsync-vet-br-prd "ln -sfn /opt/vetsync/releases/$SHA /opt/vetsync/current"
 ```
 

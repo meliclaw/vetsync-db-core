@@ -70,11 +70,13 @@ services:
       - &vetsync_cors
         name: cors
         config:
-          # Explicit origins. The browser talks to api.vetsync.com.br from exactly
-          # two apps; anything else has no business making requests here.
+          # Explicit origins. The browser talks to the API from the app and admin
+          # sites (both domains); anything else has no business making requests here.
           origins:
             - https://app.vetsync.com.br
             - https://admin.vetsync.com.br
+            - https://app.vetsyncos.com
+            - https://admin.vetsyncos.com
           methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD]
           headers:
             - Accept
@@ -139,6 +141,132 @@ services:
           - /auth/v1/.well-known/jwks.json
     plugins:
       - *vetsync_cors
+
+
+  - name: auth-v1-open-oauth-discovery
+    _comment: 'Auth: /auth/v1/.well-known/openid-configuration -> http://auth:9999/.well-known/openid-configuration'
+    url: http://auth:9999/.well-known/openid-configuration
+    routes:
+      - name: auth-v1-open-oauth-discovery
+        strip_path: true
+        paths:
+          - /auth/v1/.well-known/openid-configuration
+    plugins:
+      - *vetsync_cors
+
+
+
+  - name: auth-v1-open-oauth-authorize
+    _comment: 'Auth: /auth/v1/oauth/authorize -> http://auth:9999/oauth/authorize (OAuth 2.1 server, PKCE, no apikey -- external clients dont have one)'
+    url: http://auth:9999/oauth/authorize
+    routes:
+      - name: auth-v1-open-oauth-authorize
+        strip_path: true
+        paths:
+          - /auth/v1/oauth/authorize
+    plugins:
+      - *vetsync_cors
+
+  - name: auth-v1-open-oauth-token
+    _comment: 'Auth: /auth/v1/oauth/token -> http://auth:9999/oauth/token'
+    url: http://auth:9999/oauth/token
+    routes:
+      - name: auth-v1-open-oauth-token
+        strip_path: true
+        paths:
+          - /auth/v1/oauth/token
+    plugins:
+      - *vetsync_cors
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local
+          fault_tolerant: true
+          limit_by: ip
+
+  - name: auth-v1-open-oauth-consent
+    _comment: 'Auth: /auth/v1/oauth/consent -> http://auth:9999/oauth/consent'
+    url: http://auth:9999/oauth/consent
+    routes:
+      - name: auth-v1-open-oauth-consent
+        strip_path: true
+        paths:
+          - /auth/v1/oauth/consent
+    plugins:
+      - *vetsync_cors
+
+
+
+
+  - name: root-oauth-authorize
+    _comment: 'OAuth 2.1 server (root path, GoTrue hardcodes API_EXTERNAL_URL + /oauth/* with no proxy prefix): /oauth/authorize -> http://auth:9999/oauth/authorize'
+    url: http://auth:9999/oauth/authorize
+    routes:
+      - name: root-oauth-authorize
+        strip_path: true
+        paths:
+          - /oauth/authorize
+    plugins:
+      - *vetsync_cors
+
+  - name: root-oauth-token
+    url: http://auth:9999/oauth/token
+    routes:
+      - name: root-oauth-token
+        strip_path: true
+        paths:
+          - /oauth/token
+    plugins:
+      - *vetsync_cors
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local
+          fault_tolerant: true
+          limit_by: ip
+
+  - name: root-oauth-consent
+    url: http://auth:9999/oauth/consent
+    routes:
+      - name: root-oauth-consent
+        strip_path: true
+        paths:
+          - /oauth/consent
+    plugins:
+      - *vetsync_cors
+
+  - name: root-oauth-userinfo
+    url: http://auth:9999/oauth/userinfo
+    routes:
+      - name: root-oauth-userinfo
+        strip_path: true
+        paths:
+          - /oauth/userinfo
+    plugins:
+      - *vetsync_cors
+
+  - name: root-well-known-openid-configuration
+    url: http://auth:9999/.well-known/openid-configuration
+    routes:
+      - name: root-well-known-openid-configuration
+        strip_path: true
+        paths:
+          - /.well-known/openid-configuration
+    plugins:
+      - *vetsync_cors
+
+  - name: root-well-known-jwks
+    url: http://auth:9999/.well-known/jwks.json
+    routes:
+      - name: root-well-known-jwks
+        strip_path: true
+        paths:
+          - /.well-known/jwks.json
+    plugins:
+      - *vetsync_cors
+
+
+
 
   ## SAML SSO is not enabled in VetSync. The routes are terminated rather than
   ## left proxying to an unconfigured handler.

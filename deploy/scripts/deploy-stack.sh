@@ -36,6 +36,12 @@ if docker compose -f "$COMPOSE_FILE" config | grep -E '^\s+image:' | grep -qv '@
   die "every image must be pinned by digest"
 fi
 
+# The Caddyfile loads this certificate from disk; recreating Caddy without it
+# takes every domain down.
+for f in /srv/vetsync/caddy/data/certs/vetsyncos.{pem,key}; do
+  [ -s "$f" ] || die "missing $f (Cloudflare Origin CA)"
+done
+
 # ------------------------------------------------- 2. back up before schema
 # GoTrue and Storage run migrations on startup. Never recreate them without
 # a restorable backup taken first.

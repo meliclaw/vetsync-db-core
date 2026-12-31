@@ -77,6 +77,7 @@ services:
       # image is promotable from staging to production without a rebuild.
       SUPABASE_URL: https://${API_DOMAIN}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
       PAYMENTS_CLIENT_TOKEN: ${VITE_PAYMENTS_CLIENT_TOKEN:-}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
@@ -95,6 +96,7 @@ services:
     environment:
       SUPABASE_URL: https://${API_DOMAIN}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
       PAYMENTS_CLIENT_TOKEN: ${VITE_PAYMENTS_CLIENT_TOKEN:-}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
@@ -188,6 +190,8 @@ services:
       GOTRUE_JWT_EXP: ${JWT_EXPIRY}
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED: "true"
+      GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI: "pg-functions://postgres/public/custom_access_token_hook"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP}
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: ${ENABLE_ANONYMOUS_USERS}
       GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM}
@@ -203,6 +207,9 @@ services:
       GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: ${MAILER_URLPATHS_EMAIL_CHANGE}
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP}
       GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM}
+      GOTRUE_OAUTH_SERVER_ENABLED: "true"
+      GOTRUE_OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION: "false"
+      GOTRUE_OAUTH_SERVER_AUTHORIZATION_PATH: "/oauth/consent"
     mem_limit: 256m
     cpus: 0.5
     networks: [core]
@@ -232,6 +239,9 @@ services:
       PGRST_DB_USE_LEGACY_GUCS: "false"
       PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    ports:
+      - "100.78.234.73:3000:3000"
+
     command: ["postgrest"]
     mem_limit: 512m
     cpus: 1.0
@@ -389,11 +399,15 @@ services:
       SUPABASE_PUBLISHABLE_KEYS: "{\"default\":\"${SUPABASE_PUBLISHABLE_KEY:-}\"}"
       SUPABASE_SECRET_KEYS: "{\"default\":\"${SUPABASE_SECRET_KEY:-}\"}"
       SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      MAILTRAP_API_TOKEN: ${MAILTRAP_API_TOKEN}
+      RECAPTCHA_SECRET: ${RECAPTCHA_SECRET:-}
+      VETSYNC_DIAGNOSTIC_URL: ${VETSYNC_DIAGNOSTIC_URL:-}
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT}"
     command: ["start", "--main-service", "/home/deno/functions/main"]
     mem_limit: 1g
     cpus: 1.0
-    networks: [core]
+    networks: [core, meliclaw-dss]
 
   studio:
     <<: *default-hardening
@@ -428,6 +442,7 @@ services:
       SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
       AUTH_JWT_SECRET: ${JWT_SECRET}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
       ENABLED_FEATURES_LOGS_ALL: "false"
       SNIPPETS_MANAGEMENT_FOLDER: /app/snippets
@@ -558,6 +573,9 @@ networks:
   core:
     name: ${COMPOSE_PROJECT_NAME:-vetsync-prd}-core
     driver: bridge
+  meliclaw-dss:
+    external: true
+    name: meliclaw-dss-net
 
 volumes:
   db-config:

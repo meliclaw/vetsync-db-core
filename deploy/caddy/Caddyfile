@@ -51,7 +51,7 @@ import /etc/caddy/snippets/*.caddy
 # ============================================================== React web app
 # app.  = staff application
 # admin. = super_admin console (same bundle, different entry route)
-{$APP_DOMAIN}, {$ADMIN_DOMAIN} {
+(web_app) {
 	import security_headers
 	import log_json
 
@@ -67,8 +67,12 @@ import /etc/caddy/snippets/*.caddy
 	import web_upstream
 }
 
+{$APP_DOMAIN}, {$ADMIN_DOMAIN} {
+	import web_app
+}
+
 # ==================================================== Supabase API (via Kong)
-{$API_DOMAIN} {
+(api_gateway) {
 	import security_headers
 	import log_json
 
@@ -86,6 +90,7 @@ import /etc/caddy/snippets/*.caddy
 		/realtime/v1/* \
 		/storage/v1/* \
 		/functions/v1/* \
+		/oauth/* \
 		/.well-known/*
 
 	handle @supabase_api {
@@ -108,6 +113,29 @@ import /etc/caddy/snippets/*.caddy
 	handle {
 		respond "Not Found" 404
 	}
+}
+
+{$API_DOMAIN} {
+	import api_gateway
+}
+
+# ================================================ vetsyncos.com (Cloudflare)
+# Same sites as above under the new domain, proxied by Cloudflare (Full strict).
+# The Origin CA certificate is NOT in git. Both files must exist on the host in
+# /srv/vetsync/caddy/data/certs/ BEFORE this file is loaded: without them Caddy
+# does not start, and the vetsync.com.br domains go down with it.
+(vetsyncos_tls) {
+	tls /data/certs/vetsyncos.pem /data/certs/vetsyncos.key
+}
+
+app.vetsyncos.com, admin.vetsyncos.com {
+	import vetsyncos_tls
+	import web_app
+}
+
+api.vetsyncos.com {
+	import vetsyncos_tls
+	import api_gateway
 }
 
 # ==================================== HTTP -> HTTPS + ACME (implicit in Caddy)
